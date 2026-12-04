@@ -354,6 +354,9 @@ hilited_candidate_label_color: 0xFFD9F99D`;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+      <div className="glass-panel" style={{ padding: '14px 20px', borderRadius: '12px', border: '1px solid var(--border)', backgroundColor: 'var(--bg-secondary)', fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.6' }}>
+        <strong style={{ color: 'var(--text-main)' }}>麒麟 / Linux 提示：</strong>皮肤配色、字体、横竖排由输入法框架自身主题管理，本页改动不会写入输入法配置，因此不会生效。仅「候选数量」会写入配置并生效；换皮肤请用系统输入法设置里的外观选项。
+      </div>
       {/* 实时打字测试区 (在界面上方提供文本框供用户随时呼出输入法测试效果与 Caps Lock) */}
       <div
         className="glass-panel"
@@ -375,7 +378,7 @@ hilited_candidate_label_color: 0xFFD9F99D`;
           type="text"
           value={testInputText}
           onChange={(e) => setTestInputText(e.target.value)}
-          placeholder="在此处直接打字测试小狼毫候选框外观、中英文切换及 Caps Lock 效果..."
+          placeholder="在此处直接打字测试输入法候选框外观、中英文切换及 Caps Lock 效果..."
           style={{
             flex: 1,
             padding: '9px 14px',
@@ -785,7 +788,7 @@ hilited_candidate_label_color: 0xFFD9F99D`;
               </div>
 
               <div style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.6' }}>
-                💡 <strong>提示：</strong>通常只需选择<strong>单个主字体</strong>（直接点击下方字体卡片即可一键切换）。小狼毫亦高级支持用逗号分隔的中西文回退链（如 <span className="mono" style={{ color: '#38bdf8' }}>Segoe UI, Microsoft YaHei UI</span>）。
+                💡 <strong>提示：</strong>通常只需选择<strong>单个主字体</strong>（直接点击下方字体卡片即可一键切换）。输入法亦高级支持用逗号分隔的中西文回退链（如 <span className="mono" style={{ color: '#38bdf8' }}>Segoe UI, Microsoft YaHei UI</span>）。
               </div>
             </div>
 
@@ -949,7 +952,7 @@ hilited_candidate_label_color: 0xFFD9F99D`;
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-main)' }}>拼音 / 释义字号 (comment_font_point)</span>
                 <span style={{ fontSize: '11px', padding: '2px 8px', borderRadius: '4px', backgroundColor: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', fontWeight: 600 }}>
-                  小狼毫原生
+                  输入法原生
                 </span>
               </div>
               <span style={{ fontSize: '14px', color: '#38bdf8', fontWeight: 700 }}>{styleConfig.comment_font_point ?? 12} pt</span>
@@ -1228,7 +1231,7 @@ hilited_candidate_label_color: 0xFFD9F99D`;
                 <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '3px' }}>
                   {styleConfig.inline_preedit
                     ? '输入中的拼音编码（如 wusong）直接内嵌在宿主程序光标处，候选框仅呈现候选词列表'
-                    : '宿主程序光标处不插入字母，小狼毫浮窗顶部常驻显示正在输入的拼音编码'}
+                    : '宿主程序光标处不插入字母，输入法浮窗顶部常驻显示正在输入的拼音编码'}
                 </div>
               </div>
               <label className="toggle-switch">
@@ -1271,18 +1274,19 @@ hilited_candidate_label_color: 0xFFD9F99D`;
           </div>
         </div>
 
-        {/* 小狼毫 Windows 系统级交互与通知选项 */}
+        {/* 系统与交互集成（麒麟上由桌面环境管理） */}
         <div className="glass-panel glow-card" style={{ padding: '22px', borderRadius: '14px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '16px', fontWeight: 700, color: 'var(--text-main)' }}>
             <Monitor size={18} color="#38bdf8" />
-            <span>小狼毫 Windows 系统与交互集成</span>
+            <span>系统与交互集成</span>
           </div>
+          <div style={{ fontSize: '13px', color: 'var(--text-dim)', lineHeight: '1.6' }}>麒麟 / Linux 下，托盘图标、通知弹窗与全局中英文状态由桌面环境和输入法框架管理，此处选项不会生效。</div>
 
           {/* 切换中英悬浮通知 */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-main)' }}>中英文切换悬浮通知 (show_notifications)</div>
-              <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>按快捷键切换中英文输入时，在屏幕右下角弹出 Windows 状态提示框</div>
+              <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>按快捷键切换中英文输入时，在屏幕角落弹出状态提示框</div>
             </div>
             <label className="toggle-switch">
               <input
@@ -1907,7 +1911,7 @@ hilited_candidate_back_color: 0xFF4D7C0F
             {/* 弹窗内容 */}
             <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ fontSize: '13px', color: 'var(--text-muted)', lineHeight: '1.6' }}>
-                以下是当前选中的皮肤【<strong>{currentScheme.name}</strong>】的标准 YAML 配置代码（包含 <code>color_format: {currentScheme.color_format || 'argb'}</code> 与完整色值定义）。您可以直接复制并粘贴到 <code>weasel.custom.yaml</code> 的 <code>preset_color_schemes</code> 块中，或分享给其他小狼毫用户。
+                以下是当前选中的皮肤【<strong>{currentScheme.name}</strong>】的标准 YAML 配置代码（包含 <code>color_format: {currentScheme.color_format || 'argb'}</code> 与完整色值定义）。此配置仅适用于 Windows 版输入法，麒麟 / Linux 上不会生效。
               </div>
 
               <textarea

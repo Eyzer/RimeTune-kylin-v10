@@ -18,9 +18,6 @@ export const AppRulesView: React.FC<AppRulesViewProps> = ({
   const handleAdd = () => {
     let name = newAppName.trim();
     if (!name) return;
-    if (!name.toLowerCase().endsWith('.exe')) {
-      name += '.exe';
-    }
     if (appOptions.some((a) => a.app_name.toLowerCase() === name.toLowerCase())) {
       alert(`已存在应用 “${name}” 的配置规则`);
       return;
@@ -63,19 +60,20 @@ export const AppRulesView: React.FC<AppRulesViewProps> = ({
   };
 
   const handleClearAll = () => {
-    if (confirm('确定要清空所有应用程序的专属规则吗？清空后所有应用将遵循小狼毫全局设置。')) {
+    if (confirm('确定要清空所有应用程序的专属规则吗？清空后所有应用将遵循输入法全局设置。')) {
       onChange([]);
     }
   };
 
   const quickPresets = [
-    { name: 'cmd.exe', label: 'CMD' },
-    { name: 'powershell.exe', label: 'PowerShell' },
-    { name: 'windowsterminal.exe', label: 'Windows Terminal' },
-    { name: 'code.exe', label: 'VS Code' },
-    { name: 'chrome.exe', label: 'Chrome' },
-    { name: 'firefox.exe', label: 'Firefox' },
-    { name: 'nvim-qt.exe', label: 'Neovim' },
+    { name: 'gnome-terminal', label: 'GNOME 终端' },
+    { name: 'konsole', label: 'Konsole' },
+    { name: 'kitty', label: 'Kitty' },
+    { name: 'xterm', label: 'XTerm' },
+    { name: 'code', label: 'VS Code' },
+    { name: 'google-chrome', label: 'Chrome' },
+    { name: 'firefox', label: 'Firefox' },
+    { name: 'nvim', label: 'Neovim' },
   ];
 
   return (
@@ -106,7 +104,7 @@ export const AppRulesView: React.FC<AppRulesViewProps> = ({
           <div style={{ flex: 1, minWidth: '240px' }}>
             <input
               type="text"
-              placeholder="输入应用程序名 (如: wt.exe 或 mintty.exe)"
+              placeholder="输入进程名 (如: gnome-terminal, kitty, code)"
               value={newAppName}
               onChange={(e) => setNewAppName(e.target.value)}
               onKeyDown={(e) => {
@@ -291,7 +289,7 @@ export const AppRulesView: React.FC<AppRulesViewProps> = ({
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px' }}>
             <thead>
               <tr style={{ backgroundColor: 'var(--bg-tertiary)', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
-                <th style={{ padding: '14px 18px', width: '38%', fontWeight: 700 }}>应用程序名 (.exe)</th>
+                <th style={{ padding: '14px 18px', width: '38%', fontWeight: 700 }}>应用程序进程名</th>
                 <th style={{ padding: '14px 18px', width: '26%', fontWeight: 700, textAlign: 'center' }}>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                     <span>默认英文 (ascii_mode)</span>

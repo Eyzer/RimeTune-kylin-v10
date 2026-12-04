@@ -307,7 +307,7 @@ export const PhrasesView: React.FC<PhrasesViewProps> = ({
                 <button
                   type="button"
                   onClick={handleOpenFolder}
-                  title={`在 Windows 资源管理器中定位 ${selectedFile}`}
+                  title={`在文件管理器中定位 ${selectedFile}`}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -389,7 +389,7 @@ export const PhrasesView: React.FC<PhrasesViewProps> = ({
                 cursor: (saving || deploying || fileLoading) ? 'not-allowed' : 'pointer',
                 opacity: (saving || deploying || fileLoading) ? 0.6 : 1,
               }}
-              title={`仅将短语写回磁盘上的 ${selectedFile} 文件，不触发小狼毫重新部署`}
+              title={`仅将短语写回磁盘上的 ${selectedFile} 文件，不触发输入法重新部署`}
             >
               <Save size={15} /> 仅保存短语
             </button>
@@ -415,7 +415,7 @@ export const PhrasesView: React.FC<PhrasesViewProps> = ({
                 cursor: (saving || deploying || fileLoading) ? 'not-allowed' : 'pointer',
                 opacity: (saving || deploying || fileLoading) ? 0.6 : 1,
               }}
-              title="一键写入当前短语文件并直接触发小狼毫静默重新部署，无需二次点击"
+              title="一键写入当前短语文件并直接触发输入法静默重新部署，无需二次点击"
             >
               <RotateCw size={15} className={(saving || deploying) ? 'spin' : ''} />
               {(saving || deploying) ? '处理中...' : '保存短语并重新部署'}

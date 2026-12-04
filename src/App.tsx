@@ -135,7 +135,7 @@ export function App() {
         is_rime_ice_detected: true,
         active_schema_id: 'rime_ice',
         active_schema_name: '雾凇拼音',
-        patch_files_found: ['default.custom.yaml', 'rime_ice.custom.yaml', 'weasel.custom.yaml'],
+        patch_files_found: ['default.custom.yaml', 'rime_ice.custom.yaml'],
         total_phrases_count: 157,
       };
       setEnv(mockEnv);
@@ -184,9 +184,9 @@ export function App() {
           },
         ],
         app_options: [
-          { app_name: 'cmd.exe', ascii_mode: true, inline_preedit: false },
-          { app_name: 'powershell.exe', ascii_mode: true, inline_preedit: false },
-          { app_name: 'windowsterminal.exe', ascii_mode: true, inline_preedit: false },
+          { app_name: 'gnome-terminal', ascii_mode: true, inline_preedit: false },
+          { app_name: 'konsole', ascii_mode: true, inline_preedit: false },
+          { app_name: 'code', ascii_mode: false, inline_preedit: true },
         ],
         key_bindings: {
           page_up_down_keys: ['comma_period', 'minus_equal'],

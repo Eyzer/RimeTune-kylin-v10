@@ -489,7 +489,7 @@ export const BackupDiffView: React.FC<BackupDiffViewProps> = ({
               )}
             </div>
             <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-              可选择坚果云、OneDrive、iCloud Drive 或局域网 NAS 目录。小狼毫同步时将自动在该目录下创建以设备标识命名的词库子目录。
+              可选择坚果云、OneDrive、iCloud Drive 或局域网 NAS 目录。输入法同步时将自动在该目录下创建以设备标识命名的词库子目录。
             </span>
           </div>
         </div>

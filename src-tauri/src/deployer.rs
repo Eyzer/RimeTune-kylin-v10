@@ -151,17 +151,56 @@ pub fn trigger_deploy(custom_deployer: Option<String>) -> DeployResult {
     }
 }
 
-/// Linux 上让 fcitx4 / fcitx5 / ibus 重新部署；配置已落盘时不把重载失败当成保存失败。
+/// Linux 上真正重新编译 Rime 方案并通知输入法重载。
 #[cfg(target_os = "linux")]
 fn linux_trigger_deploy(custom_deployer: Option<String>) -> DeployResult {
-    let user_dir = crate::detector::fallback_rime_user_dir();
-    // default.yaml 是部署生成的缓存，移走后 Rime 才会按 custom 补丁重新编译
+    let (_, detected_user_dir, _) = detect_weasel_paths();
+    let user_dir = detected_user_dir.unwrap_or_else(crate::detector::fallback_rime_user_dir);
     let dir = std::path::Path::new(&user_dir);
-    let generated = dir.join("default.yaml");
-    if generated.exists()
-        && std::fs::rename(&generated, dir.join("default.yaml.rimetune-bak")).is_err()
+
+    // 修复旧版误把根目录 default.yaml 改名的问题
+    crate::detector::restore_default_yaml_backup(&user_dir);
+
+    // 清编译缓存 + 刷新部署标记，Rime 才会重新应用 custom 补丁
+    let inst = dir.join("installation.yaml");
+    if inst.exists() {
+        let _ = std::fs::File::open(&inst)
+            .and_then(|f| f.set_modified(std::time::SystemTime::now()));
+    } else {
+        let _ = std::fs::write(&inst, "installation_id: \"rimetune\"\n");
+    }
+    let build_dir = dir.join("build");
+    let cached = build_dir.join("default.yaml");
+    if cached.exists() {
+        let _ = std::fs::remove_file(&cached);
+    }
+    let _ = std::fs::create_dir_all(&build_dir);
+
+    // 直接用 rime_deployer 编译，比仅发 reload 信号可靠
+    let mut compiled = "未找到方案编译工具".to_string();
+    if let Some(bin) = ["/usr/bin/rime_deployer", "/usr/local/bin/rime_deployer"]
+        .into_iter()
+        .find(|p| std::path::Path::new(p).exists())
     {
-        let _ = std::fs::remove_file(&generated);
+        let shared = [
+            "/usr/share/rime-data",
+            "/usr/local/share/rime-data",
+            "/usr/share/rime",
+        ]
+        .into_iter()
+        .find(|d| std::path::Path::new(d).exists())
+        .unwrap_or("/usr/share/rime-data");
+        match Command::new(bin)
+            .arg("--build")
+            .arg(&user_dir)
+            .arg(shared)
+            .arg(&build_dir)
+            .status()
+        {
+            Ok(s) if s.success() => compiled = "方案已重新编译".to_string(),
+            Ok(s) => compiled = format!("方案编译返回 {}", s),
+            Err(e) => compiled = format!("方案编译失败: {}", e),
+        }
     }
 
     let mut cmds: Vec<(String, Vec<&str>)> = Vec::new();
@@ -193,36 +232,29 @@ fn linux_trigger_deploy(custom_deployer: Option<String>) -> DeployResult {
             }
         }
     }
-    if cmds.is_empty() {
-        return DeployResult {
-            success: true,
-            message: format!(
-                "配置已写入 {}，未找到可自动重载的输入法，请手动重新部署 Rime",
-                user_dir
-            ),
-            deployer_used: String::new(),
-        };
-    }
-    let mut last_err = String::new();
+
+    let mut reload = String::new();
     for (bin, args) in &cmds {
         match Command::new(bin).args(args).status() {
             Ok(s) if s.success() => {
-                return DeployResult {
-                    success: true,
-                    message: format!("配置已写入 {}，已通过 {} 重新部署", user_dir, bin),
-                    deployer_used: bin.clone(),
-                };
+                reload = format!("已通过 {} 重载输入法", bin);
+                break;
             }
-            Ok(s) => last_err = format!("{} 返回 {}", bin, s),
-            Err(e) => last_err = format!("无法执行 {}: {}", bin, e),
+            Ok(s) => reload = format!("{} 返回 {}", bin, s),
+            Err(e) => reload = format!("无法执行 {}: {}", bin, e),
         }
     }
+    if reload.is_empty() {
+        reload = "未找到可自动重载的输入法，重启输入法后生效".to_string();
+    }
+
     DeployResult {
         success: true,
-        message: format!(
-            "配置已写入 {}；自动重载未成功（{}），请手动重新部署 Rime",
-            user_dir, last_err
-        ),
-        deployer_used: String::new(),
+        message: format!("配置已写入 {}；{}；{}", user_dir, compiled, reload),
+        deployer_used: if compiled == "方案已重新编译" {
+            "rime_deployer".to_string()
+        } else {
+            String::new()
+        },
     }
 }

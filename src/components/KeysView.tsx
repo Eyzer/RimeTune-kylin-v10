@@ -200,7 +200,7 @@ export const KeysView: React.FC<KeysViewProps> = ({
 
   const switcherPresets = [
     { id: 'Control+grave', label: 'Ctrl + ` (反引号)', desc: 'Rime 官方最常用跨平台方案切换键' },
-    { id: 'F4', label: 'F4 功能键', desc: 'Windows 小狼毫传统单键方案切换' },
+    { id: 'F4', label: 'F4 功能键', desc: '传统单键方案切换' },
     { id: 'Control+Shift+grave', label: 'Ctrl + Shift + `', desc: '避免与开发工具等全局快捷键冲突' },
   ];
 
@@ -213,7 +213,7 @@ export const KeysView: React.FC<KeysViewProps> = ({
           <span>翻页按键习惯（支持多选勾选）</span>
         </div>
         <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '18px' }}>
-          您可以勾选多个翻页组合（PageUp / PageDown 在小狼毫中始终保留有效）。
+          您可以勾选多个翻页组合（PageUp / PageDown 在输入法中始终保留有效）。
         </p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>

@@ -152,9 +152,9 @@ export const CandidatePreview: React.FC<CandidatePreviewProps> = ({
           />
         </div>
 
-        {/* 小狼毫浮动候选框本体 */}
+        {/* 输入法浮动候选框本体 */}
         <div style={containerStyle}>
-          {/* 当关闭 inline_preedit 时：小狼毫将拼音直接放在候选框最顶端 */}
+          {/* 当关闭 inline_preedit 时：输入法将拼音直接放在候选框最顶端 */}
           {!styleConfig.inline_preedit && (
             <div
               style={{

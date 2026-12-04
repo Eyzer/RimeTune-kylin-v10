@@ -3079,12 +3079,21 @@ pub fn load_unified_config(user_dir: &str) -> UnifiedFullConfig {
     }
 
     if app_options.is_empty() {
-        app_options = vec![
-            AppOptionItem { app_name: "cmd.exe".to_string(), ascii_mode: true, inline_preedit: false },
-            AppOptionItem { app_name: "powershell.exe".to_string(), ascii_mode: true, inline_preedit: false },
-            AppOptionItem { app_name: "windowsterminal.exe".to_string(), ascii_mode: true, inline_preedit: false },
-            AppOptionItem { app_name: "code.exe".to_string(), ascii_mode: false, inline_preedit: true },
-        ];
+        if cfg!(target_os = "linux") {
+            app_options = vec![
+                AppOptionItem { app_name: "gnome-terminal".to_string(), ascii_mode: true, inline_preedit: false },
+                AppOptionItem { app_name: "konsole".to_string(), ascii_mode: true, inline_preedit: false },
+                AppOptionItem { app_name: "kitty".to_string(), ascii_mode: true, inline_preedit: false },
+                AppOptionItem { app_name: "code".to_string(), ascii_mode: false, inline_preedit: true },
+            ];
+        } else {
+            app_options = vec![
+                AppOptionItem { app_name: "cmd.exe".to_string(), ascii_mode: true, inline_preedit: false },
+                AppOptionItem { app_name: "powershell.exe".to_string(), ascii_mode: true, inline_preedit: false },
+                AppOptionItem { app_name: "windowsterminal.exe".to_string(), ascii_mode: true, inline_preedit: false },
+                AppOptionItem { app_name: "code.exe".to_string(), ascii_mode: false, inline_preedit: true },
+            ];
+        }
     }
 
     // 2. 读取 default.custom.yaml 真实方案及按键
@@ -3094,6 +3103,9 @@ pub fn load_unified_config(user_dir: &str) -> UnifiedFullConfig {
         if let Ok(c) = fs::read_to_string(&default_custom) {
             if let Ok(val) = serde_yaml::from_str::<serde_yaml::Value>(&c) {
                 if let Some(patch) = val.get("patch") {
+                    if let Some(n) = patch.get("menu/page_size").and_then(|v| v.as_u64()) {
+                        style.page_size = n as u32;
+                    }
                     if let Some(b) = detect_switch_reset(&val, "traditionalization") { rime_ice_toggles.traditionalization = b; }
                     if let Some(b) = detect_switch_reset(&val, "full_shape") { rime_ice_toggles.full_shape = b; }
                     if let Some(b) = detect_switch_reset(&val, "ascii_punct") { rime_ice_toggles.ascii_punct = b; }
@@ -3116,6 +3128,31 @@ pub fn load_unified_config(user_dir: &str) -> UnifiedFullConfig {
                             let list: Vec<String> = seq.iter().filter_map(|v| v.as_str().map(|s| s.to_string())).collect();
                             if !list.is_empty() {
                                 key_bindings.switcher_hotkeys = list;
+                            }
+                        }
+                    }
+
+                    // Linux 下应用规则存在 default.custom.yaml，需回读
+                    if let Some(patch_map) = patch.as_mapping() {
+                        for (k, v) in patch_map {
+                            if let Some(sub) = k.as_str().and_then(|s| s.strip_prefix("app_options/")) {
+                                let (app_name, field) = if let Some(n) = sub.strip_suffix("/ascii_mode") {
+                                    (n, 0u8)
+                                } else if let Some(n) = sub.strip_suffix("/inline_preedit") {
+                                    (n, 1u8)
+                                } else {
+                                    continue;
+                                };
+                                let b = v.as_bool().unwrap_or(false);
+                                if let Some(item) = app_options.iter_mut().find(|a| a.app_name == app_name) {
+                                    if field == 0 { item.ascii_mode = b; } else { item.inline_preedit = b; }
+                                } else {
+                                    app_options.push(AppOptionItem {
+                                        app_name: app_name.to_string(),
+                                        ascii_mode: if field == 0 { b } else { false },
+                                        inline_preedit: if field == 1 { b } else { false },
+                                    });
+                                }
                             }
                         }
                     }
@@ -3379,6 +3416,8 @@ pub fn save_unified_config(user_dir: &str, config: UnifiedFullConfig) -> Result<
     if !u_path.exists() {
         fs::create_dir_all(u_path).map_err(|e| e.to_string())?;
     }
+    #[cfg(target_os = "linux")]
+    crate::detector::restore_default_yaml_backup(user_dir);
 
     // 1. 保存 weasel.custom.yaml
     let mut weasel_yaml = String::new();
@@ -3508,9 +3547,18 @@ pub fn save_unified_config(user_dir: &str, config: UnifiedFullConfig) -> Result<
         }
     }
 
-    validate_yaml(&weasel_yaml, "weasel.custom.yaml")?;
-    fs::write(u_path.join("weasel.custom.yaml"), weasel_yaml)
-        .map_err(|e| format!("写入 weasel.custom.yaml 失败: {}", e))?;
+    let is_linux = cfg!(target_os = "linux");
+    if !is_linux {
+        validate_yaml(&weasel_yaml, "weasel.custom.yaml")?;
+        fs::write(u_path.join("weasel.custom.yaml"), weasel_yaml)
+            .map_err(|e| format!("写入 weasel.custom.yaml 失败: {}", e))?;
+    } else {
+        // Linux 输入法不读 weasel.custom.yaml，清掉历史残留避免误判已生效
+        let legacy = u_path.join("weasel.custom.yaml");
+        if legacy.exists() {
+            let _ = fs::remove_file(legacy);
+        }
+    }
 
     // 2. 保存 default.custom.yaml (输入方案与中英按键)
     let mut default_yaml = String::new();
@@ -3521,6 +3569,24 @@ pub fn save_unified_config(user_dir: &str, config: UnifiedFullConfig) -> Result<
     for s in &config.schemas {
         if s.enabled && s.id != "radical_pinyin" && s.id != "wanxiang_reverse" {
             default_yaml.push_str(&format!("    - schema: {}\n", s.id));
+        }
+    }
+
+    // Linux 的应用专属规则必须写进 default.custom.yaml，前端才读得到
+    if is_linux && !config.app_options.is_empty() {
+        default_yaml.push_str("\n  # 特定应用专属行为 (app_options)\n");
+        for app in &config.app_options {
+            let name = app.app_name.trim();
+            if name.is_empty() {
+                continue;
+            }
+            let escaped_name = yaml_escape_str(name);
+            if app.ascii_mode {
+                default_yaml.push_str(&format!("  \"app_options/{}/ascii_mode\": true\n", escaped_name));
+            }
+            if app.inline_preedit {
+                default_yaml.push_str(&format!("  \"app_options/{}/inline_preedit\": true\n", escaped_name));
+            }
         }
     }
 

@@ -113,6 +113,17 @@ fn linux_rime_dir() -> Option<String> {
         .map(|c| c.to_string_lossy().to_string())
 }
 
+/// 修复旧版误把根目录 default.yaml 改名的问题
+#[cfg(target_os = "linux")]
+pub(crate) fn restore_default_yaml_backup(user_dir: &str) {
+    let dir = Path::new(user_dir);
+    let generated = dir.join("default.yaml");
+    let backup = dir.join("default.yaml.rimetune-bak");
+    if !generated.exists() && backup.exists() {
+        let _ = std::fs::rename(backup, generated);
+    }
+}
+
 /// Rime 用户目录兜底：支持 RIME_USER_DIR 手动指定；Linux 不再回退到 Windows 的 APPDATA。
 #[allow(unreachable_code)]
 pub fn fallback_rime_user_dir() -> String {
